@@ -1,8 +1,3 @@
---[[
-    UNIVERSAL SHOOTER GUI - DELTA EXECUTOR
-    Nota: Funções como "Magic Bullet" e "Kill" dependem de vulnerabilidades específicas do jogo (Remotes).
---]]
-
 local Library = {}
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
