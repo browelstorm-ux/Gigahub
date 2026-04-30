@@ -1,218 +1,187 @@
--- Delta Optimized GUI
-local player = game.Players.LocalPlayer
-local mouse = player:GetMouse()
+--[[
+    UNIVERSAL SHOOTER GUI - DELTA EXECUTOR
+    Nota: Funções como "Magic Bullet" e "Kill" dependem de vulnerabilidades específicas do jogo (Remotes).
+--]]
+
+local Library = {}
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local Mouse = LocalPlayer:GetMouse()
 
--- Criar ScreenGui
-local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
-gui.Name = "DeltaExecutorUI"
-gui.ResetOnSpawn = false
+-- Configurações Iniciais
+local Toggles = {
+    Aimbot = false,
+    AimCheck = false,
+    AimLock = false,
+    MagicBullet = false,
+    EspBox = false,
+    EspSkeleton = false,
+    Fly = false,
+    NoClip = false,
+    Hitbox = false
+}
 
--- Função Auxiliar para Arredondar
-local function round(parent)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = ToolNumber or UDim.new(0, 8)
-	corner.Parent = parent
-end
+local Config = {
+    FovSize = 100,
+    SpeedValue = 16,
+    HitboxSize = 2
+}
 
--- Botão Principal Flutuante
-local toggleButton = Instance.new("TextButton", gui)
-toggleButton.Size = UDim2.new(0, 60, 0, 60)
-toggleButton.Position = UDim2.new(0, 10, 0.5, -30)
-toggleButton.Text = "D"
-toggleButton.BackgroundColor3 = Color3.fromRGB(0, 255, 150)
-toggleButton.TextColor3 = Color3.fromRGB(0,0,0)
-toggleButton.Font = Enum.Font.Offset
-toggleButton.TextSize = 30
-round(toggleButton)
+-- Criando a Interface Principal
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "UniversalShooterGUI"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Botão de Abrir/Minimizar (Floating Button)
+local OpenBtn = Instance.new("TextButton")
+OpenBtn.Size = UDim2.new(0, 50, 0, 50)
+OpenBtn.Position = UDim2.new(0, 10, 0.5, 0)
+OpenBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+OpenBtn.Text = "MENU"
+OpenBtn.TextColor3 = Color3.new(1, 1, 1)
+OpenBtn.Parent = ScreenGui
 
 -- Frame Principal
-local mainFrame = Instance.new("Frame", gui)
-mainFrame.Size = UDim2.new(0, 550, 0, 350)
-mainFrame.Position = UDim2.new(0.5, -275, 0.5, -175)
-mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-mainFrame.Visible = false
-mainFrame.BorderSizePixel = 0
-round(mainFrame)
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 500, 0, 350)
+MainFrame.Position = UDim2.new(0.5, -250, 0.5, -175)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.Visible = false
+MainFrame.Parent = ScreenGui
 
--- Botão Minimizar
-local closeBtn = Instance.new("TextButton", mainFrame)
-closeBtn.Size = UDim2.new(0, 30, 0, 30)
-closeBtn.Position = UDim2.new(1, -35, 0, 5)
-closeBtn.Text = "X"
-closeBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
-round(closeBtn)
+-- Divisão da GUI (Direita: Categorias | Esquerda: Opções)
+local RightMenu = Instance.new("ScrollingFrame")
+RightMenu.Size = UDim2.new(0, 150, 1, 0)
+RightMenu.Position = UDim2.new(1, -150, 0, 0)
+RightMenu.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+RightMenu.Parent = MainFrame
 
--- Lado Direito (Menu de Abas)
-local menuFrame = Instance.new("ScrollingFrame", mainFrame)
-menuFrame.Size = UDim2.new(0, 140, 1, -20)
-menuFrame.Position = UDim2.new(1, -150, 0, 10)
-menuFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-menuFrame.BorderSizePixel = 0
-menuFrame.CanvasSize = UDim2.new(0,0,2,0)
-round(menuFrame)
+local LeftContent = Instance.new("Frame")
+LeftContent.Size = UDim2.new(1, -155, 1, 0)
+LeftContent.Position = UDim2.new(0, 0, 0, 0)
+LeftContent.BackgroundTransparency = 1
+LeftContent.Parent = MainFrame
 
--- Lado Esquerdo (Conteúdo)
-local contentFrame = Instance.new("ScrollingFrame", mainFrame)
-contentFrame.Size = UDim2.new(0, 380, 1, -20)
-contentFrame.Position = UDim2.new(0, 10, 0, 10)
-contentFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-contentFrame.BorderSizePixel = 0
-round(contentFrame)
+local UIList = Instance.new("UIListLayout")
+UIList.Parent = RightMenu
+UIList.Padding = UDim.new(0, 5)
 
------------------------------------------------------------
--- SISTEMA DE FUNÇÕES
------------------------------------------------------------
-
-local function createToggle(name, parent, callback)
-	local container = Instance.new("Frame", parent)
-	container.Size = UDim2.new(1, -20, 0, 40)
-	container.BackgroundTransparency = 1
-	
-	local label = Instance.new("TextLabel", container)
-	label.Size = UDim2.new(0.7, 0, 1, 0)
-	label.Text = name
-	label.TextColor3 = Color3.fromRGB(255,255,255)
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.BackgroundTransparency = 1
-	
-	local btn = Instance.new("TextButton", container)
-	btn.Size = UDim2.new(0, 60, 0, 25)
-	btn.Position = UDim2.new(1, -65, 0.5, -12)
-	btn.Text = "OFF"
-	btn.BackgroundColor3 = Color3.fromRGB(150, 50, 50)
-	round(btn)
-	
-	local active = false
-	btn.MouseButton1Click:Connect(function()
-		active = not active
-		btn.Text = active and "ON" or "OFF"
-		btn.BackgroundColor3 = active and Color3.fromRGB(50, 150, 50) or Color3.fromRGB(150, 50, 50)
-		callback(active)
-	end)
-	
-	return container
+-- Função para criar botões de alternância (Toggle)
+function createToggle(name, parent, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 0, 35)
+    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    btn.Text = name
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.Parent = parent
+    
+    local state = false
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        btn.BackgroundColor3 = state and Color3.fromRGB(0, 200, 100) or Color3.fromRGB(40, 40, 40)
+        callback(state)
+    end)
 end
 
-local function createSlider(name, parent, min, max, callback)
-	local container = Instance.new("Frame", parent)
-	container.Size = UDim2.new(1, -20, 0, 50)
-	container.BackgroundTransparency = 1
-	
-	local label = Instance.new("TextLabel", container)
-	label.Size = UDim2.new(1, 0, 0, 20)
-	label.Text = name .. " [Value]"
-	label.TextColor3 = Color3.fromRGB(200, 200, 200)
-	label.BackgroundTransparency = 1
-
-	local sliderBG = Instance.new("Frame", container)
-	sliderBG.Size = UDim2.new(1, 0, 0, 10)
-	sliderBG.Position = UDim2.new(0, 0, 0, 25)
-	sliderBG.BackgroundColor3 = Color3.fromRGB(50,50,50)
-	round(sliderBG)
-	
-	local fill = Instance.new("Frame", sliderBG)
-	fill.Size = UDim2.new(0.5, 0, 1, 0)
-	fill.BackgroundColor3 = Color3.fromRGB(0, 255, 150)
-	round(fill)
-
-	-- Lógica básica de clique no slider
-	sliderBG.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			local percent = math.clamp((input.Position.X - sliderBG.AbsolutePosition.X) / sliderBG.AbsoluteSize.X, 0, 1)
-			fill.Size = UDim2.new(percent, 0, 1, 0)
-			local value = math.floor(min + (max - min) * percent)
-			label.Text = name .. " [" .. value .. "]"
-			callback(value)
-		end
-	end)
+-- Lógica das Abas
+local function clearLeft()
+    for _, child in pairs(LeftContent:GetChildren()) do
+        child:Destroy()
+    end
 end
 
------------------------------------------------------------
--- CRIAÇÃO DAS ABAS
------------------------------------------------------------
+-- Funções de Categoria
+local Categories = {
+    ["ESP"] = function()
+        createToggle("ESP Box (Team Color)", LeftContent, function(v) Toggles.EspBox = v end)
+        createToggle("ESP Skeleton", LeftContent, function(v) Toggles.EspSkeleton = v end)
+        createToggle("ESP Distance", LeftContent, function(v) end)
+    end,
+    
+    ["AIMBOT"] = function()
+        createToggle("Aimbot", LeftContent, function(v) Toggles.Aimbot = v end)
+        createToggle("Aim Check (Team)", LeftContent, function(v) Toggles.AimCheck = v end)
+        createToggle("Aim Lock (Wall)", LeftContent, function(v) Toggles.AimLock = v end)
+        createToggle("Magic Bullet", LeftContent, function(v) Toggles.MagicBullet = v end)
+    end,
+    
+    ["FLY"] = function()
+        createToggle("Fly", LeftContent, function(v) Toggles.Fly = v end)
+        createToggle("NoClip", LeftContent, function(v) Toggles.NoClip = v end)
+    end,
 
-local function loadCategory(cat)
-	contentFrame:ClearAllChildren()
-	local layout = Instance.new("UIListLayout", contentFrame)
-	layout.Padding = UDim.new(0, 10)
-	
-	if cat == "ESP" then
-		createToggle("ESP Master", contentFrame, function(v) print("ESP:", v) end)
-		createToggle("ESP Esqueleto", contentFrame, function(v) end)
-		createToggle("ESP Distância", contentFrame, function(v) end)
-		createToggle("ESP Nome", contentFrame, function(v) end)
-	
-	elseif cat == "Aimbot" then
-		createToggle("Aimbot", contentFrame, function(v) end)
-		createToggle("Aim Check", contentFrame, function(v) end)
-		createSlider("FOV Size", contentFrame, 10, 100, function(v) end)
-		
-	elseif cat == "Fly" then
-		createToggle("Ativar Fly", contentFrame, function(v) end)
-		createToggle("Noclip", contentFrame, function(v) end)
-		
-	elseif cat == "Speed" then
-		createSlider("Nível Speed", contentFrame, 16, 200, function(v) 
-			player.Character.Humanoid.WalkSpeed = v 
-		end)
-	end
+    ["HITBOX"] = function()
+        createToggle("Expand Hitbox", LeftContent, function(v) 
+            Toggles.Hitbox = v
+            if v then
+                for _, p in pairs(Players:GetPlayers()) do
+                    if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                        p.Character.HumanoidRootPart.Size = Vector3.new(10, 10, 10)
+                        p.Character.HumanoidRootPart.Transparency = 0.7
+                    end
+                end
+            end
+        end)
+    end
+}
+
+-- Criar Botões de Categoria no Menu Direito
+for name, func in pairs(Categories) do
+    local catBtn = Instance.new("TextButton")
+    catBtn.Size = UDim2.new(1, 0, 0, 40)
+    catBtn.Text = name
+    catBtn.Parent = RightMenu
+    catBtn.MouseButton1Click:Connect(function()
+        clearLeft()
+        func()
+    end)
 end
 
--- Gerar botões do menu lateral
-local cats = {"ESP", "Aimbot", "Fly", "Hitbox", "Speed", "Troll"}
-for i, name in ipairs(cats) do
-	local b = Instance.new("TextButton", menuFrame)
-	b.Size = UDim2.new(1, -10, 0, 35)
-	b.Position = UDim2.new(0, 5, 0, (i-1)*40)
-	b.Text = name
-	b.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
-	b.TextColor3 = Color3.fromRGB(255,255,255)
-	round(b)
-	
-	b.MouseButton1Click:Connect(function()
-		loadCategory(name)
-	end)
-end
-
------------------------------------------------------------
--- CONTROLES FINAIS
------------------------------------------------------------
-
-toggleButton.MouseButton1Click:Connect(function()
-	mainFrame.Visible = not mainFrame.Visible
+-- Funcionalidade do Botão de Abrir/Fechar
+OpenBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
 end)
 
-closeBtn.MouseButton1Click:Connect(function()
-	mainFrame.Visible = false
+-- Loop de Aimbot Simples (Foco na Cabeça)
+RunService.RenderStepped:Connect(function()
+    if Toggles.Aimbot then
+        local closestPlayer = nil
+        local shortestDistance = math.huge
+        
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Head") then
+                -- Checagem de Time
+                if Toggles.AimCheck and player.Team == LocalPlayer.Team then continue end
+                
+                local pos, onScreen = Camera:WorldToViewportPoint(player.Character.Head.Position)
+                if onScreen then
+                    local mag = (Vector2.new(pos.X, pos.Y) - Vector2.new(Mouse.X, Mouse.Y)).Magnitude
+                    if mag < shortestDistance then
+                        closestPlayer = player
+                        shortestDistance = mag
+                    end
+                end
+            end
+        end
+        
+        if closestPlayer then
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, closestPlayer.Character.Head.Position)
+        end
+    end
 end)
 
--- Arrastar Interface (Básico)
-local dragging, dragInput, dragStart, startPos
-mainFrame.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		dragging = true
-		dragStart = input.Position
-		startPos = mainFrame.Position
-	end
+-- Loop de NoClip
+RunService.Stepped:Connect(function()
+    if Toggles.NoClip and LocalPlayer.Character then
+        for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end
 end)
 
-mainFrame.InputChanged:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseMovement then
-		dragInput = input
-	end
-end)
-
-game:GetService("UserInputService").InputChanged:Connect(function(input)
-	if input == dragInput and dragging then
-		local delta = input.Position - dragStart
-		mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-	end
-end)
-
-game:GetService("UserInputService").InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		dragging = false
-	end
-end)
+print("Script Carregado com Sucesso!")
